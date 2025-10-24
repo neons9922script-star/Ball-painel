@@ -1,0 +1,371 @@
+-- ==================== PAINEL BALL (SEPARADO) ====================
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Variáveis de controle
+local ballTrailEnabled = false
+local ballTrail = nil
+
+-- Criar ScreenGui do Painel Ball
+local BallGui = Instance.new("ScreenGui")
+BallGui.Name = "BlackHoleBallGUI"
+BallGui.ResetOnSpawn = false
+BallGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+BallGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+-- Frame principal (posicionado abaixo dos outros painéis)
+local BallFrame = Instance.new("Frame")
+BallFrame.Name = "BallFrame"
+BallFrame.Size = UDim2.new(0, 160, 0, 110)
+BallFrame.Position = UDim2.new(0.5, -80, 0.5, 60) -- Abaixo do painel principal
+BallFrame.BackgroundColor3 = Color3.fromRGB(5, 0, 15)
+BallFrame.BackgroundTransparency = 0.2
+BallFrame.BorderSizePixel = 0
+BallFrame.ClipsDescendants = true
+BallFrame.Parent = BallGui
+
+local BallCorner = Instance.new("UICorner")
+BallCorner.CornerRadius = UDim.new(0, 8)
+BallCorner.Parent = BallFrame
+
+-- Stroke (borda estilo buraco negro)
+local BallStroke = Instance.new("UIStroke")
+BallStroke.Color = Color3.fromRGB(138, 43, 226)
+BallStroke.Thickness = 2
+BallStroke.Transparency = 0
+BallStroke.Parent = BallFrame
+
+-- Gradiente de borda animado
+local BallGradient = Instance.new("UIGradient")
+BallGradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(75, 0, 130)),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(138, 43, 226)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0))
+}
+BallGradient.Rotation = 0
+BallGradient.Parent = BallStroke
+
+-- Efeito de partículas no fundo
+local BallEffect = Instance.new("Frame")
+BallEffect.Name = "Effect"
+BallEffect.Size = UDim2.new(1, 0, 1, 0)
+BallEffect.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+BallEffect.BackgroundTransparency = 0.7
+BallEffect.BorderSizePixel = 0
+BallEffect.ZIndex = 0
+BallEffect.Parent = BallFrame
+
+local BallEffectGradient = Instance.new("UIGradient")
+BallEffectGradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(75, 0, 130)),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(25, 0, 51)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0))
+}
+BallEffectGradient.Rotation = 45
+BallEffectGradient.Parent = BallEffect
+
+-- Animação do gradiente
+spawn(function()
+    while wait(0.03) do
+        if BallStroke.Parent then
+            BallGradient.Rotation = (BallGradient.Rotation + 3) % 360
+            BallEffectGradient.Rotation = (BallEffectGradient.Rotation + 1) % 360
+        end
+    end
+end)
+
+-- Header
+local BallHeader = Instance.new("Frame")
+BallHeader.Name = "Header"
+BallHeader.Size = UDim2.new(1, 0, 0, 24)
+BallHeader.BackgroundColor3 = Color3.fromRGB(10, 0, 20)
+BallHeader.BackgroundTransparency = 0.1
+BallHeader.BorderSizePixel = 0
+BallHeader.ZIndex = 2
+BallHeader.Parent = BallFrame
+
+local BallHeaderCorner = Instance.new("UICorner")
+BallHeaderCorner.CornerRadius = UDim.new(0, 8)
+BallHeaderCorner.Parent = BallHeader
+
+-- Título
+local BallTitle = Instance.new("TextLabel")
+BallTitle.Name = "Title"
+BallTitle.Size = UDim2.new(1, -30, 1, 0)
+BallTitle.Position = UDim2.new(0, 8, 0, 0)
+BallTitle.BackgroundTransparency = 1
+BallTitle.Text = "⚽ Ball"
+BallTitle.TextColor3 = Color3.fromRGB(200, 150, 255)
+BallTitle.TextSize = 10
+BallTitle.Font = Enum.Font.GothamBold
+BallTitle.TextXAlignment = Enum.TextXAlignment.Left
+BallTitle.ZIndex = 3
+BallTitle.Parent = BallHeader
+
+-- Botão de fechar/abrir
+local BallToggleBtn = Instance.new("TextButton")
+BallToggleBtn.Name = "ToggleButton"
+BallToggleBtn.Size = UDim2.new(0, 18, 0, 18)
+BallToggleBtn.Position = UDim2.new(1, -22, 0.5, -9)
+BallToggleBtn.BackgroundColor3 = Color3.fromRGB(138, 43, 226)
+BallToggleBtn.BorderSizePixel = 0
+BallToggleBtn.Text = "✕"
+BallToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+BallToggleBtn.TextSize = 9
+BallToggleBtn.Font = Enum.Font.GothamBold
+BallToggleBtn.ZIndex = 3
+BallToggleBtn.Parent = BallHeader
+
+local BallToggleCorner = Instance.new("UICorner")
+BallToggleCorner.CornerRadius = UDim.new(0, 5)
+BallToggleCorner.Parent = BallToggleBtn
+
+-- Container de conteúdo
+local BallContent = Instance.new("Frame")
+BallContent.Name = "Content"
+BallContent.Size = UDim2.new(1, -10, 1, -28)
+BallContent.Position = UDim2.new(0, 5, 0, 26)
+BallContent.BackgroundTransparency = 1
+BallContent.ZIndex = 2
+BallContent.Parent = BallFrame
+
+-- Layout
+local BallLayout = Instance.new("UIListLayout")
+BallLayout.SortOrder = Enum.SortOrder.LayoutOrder
+BallLayout.Padding = UDim.new(0, 7)
+BallLayout.Parent = BallContent
+
+-- ==================== TOGGLE BALL TRAIL ====================
+local TrailContainer = Instance.new("Frame")
+TrailContainer.Name = "BallTrail"
+TrailContainer.Size = UDim2.new(1, 0, 0, 38)
+TrailContainer.BackgroundColor3 = Color3.fromRGB(15, 0, 30)
+TrailContainer.BackgroundTransparency = 0.3
+TrailContainer.BorderSizePixel = 0
+TrailContainer.LayoutOrder = 1
+TrailContainer.ZIndex = 2
+TrailContainer.Parent = BallContent
+
+local TrailCorner = Instance.new("UICorner")
+TrailCorner.CornerRadius = UDim.new(0, 7)
+TrailCorner.Parent = TrailContainer
+
+local TrailStroke = Instance.new("UIStroke")
+TrailStroke.Color = Color3.fromRGB(75, 0, 130)
+TrailStroke.Thickness = 1
+TrailStroke.Transparency = 0.3
+TrailStroke.Parent = TrailContainer
+
+local TrailLabel = Instance.new("TextLabel")
+TrailLabel.Name = "Label"
+TrailLabel.Size = UDim2.new(1, -46, 0, 11)
+TrailLabel.Position = UDim2.new(0, 7, 0, 4)
+TrailLabel.BackgroundTransparency = 1
+TrailLabel.Text = "Ball Trail"
+TrailLabel.TextColor3 = Color3.fromRGB(200, 150, 255)
+TrailLabel.TextSize = 7
+TrailLabel.Font = Enum.Font.GothamBold
+TrailLabel.TextXAlignment = Enum.TextXAlignment.Left
+TrailLabel.ZIndex = 3
+TrailLabel.Parent = TrailContainer
+
+local TrailDesc = Instance.new("TextLabel")
+TrailDesc.Name = "Description"
+TrailDesc.Size = UDim2.new(1, -46, 0, 17)
+TrailDesc.Position = UDim2.new(0, 7, 0, 17)
+TrailDesc.BackgroundTransparency = 1
+TrailDesc.Text = "Rainbow trail effect"
+TrailDesc.TextColor3 = Color3.fromRGB(150, 100, 200)
+TrailDesc.TextSize = 6
+TrailDesc.Font = Enum.Font.Gotham
+TrailDesc.TextXAlignment = Enum.TextXAlignment.Left
+TrailDesc.TextYAlignment = Enum.TextYAlignment.Top
+TrailDesc.TextWrapped = true
+TrailDesc.ZIndex = 3
+TrailDesc.Parent = TrailContainer
+
+local TrailButton = Instance.new("TextButton")
+TrailButton.Name = "ToggleButton"
+TrailButton.Size = UDim2.new(0, 28, 0, 14)
+TrailButton.Position = UDim2.new(1, -32, 0.5, -7)
+TrailButton.BackgroundColor3 = Color3.fromRGB(30, 0, 50)
+TrailButton.BorderSizePixel = 0
+TrailButton.Text = ""
+TrailButton.ZIndex = 3
+TrailButton.Parent = TrailContainer
+
+local TrailBtnCorner = Instance.new("UICorner")
+TrailBtnCorner.CornerRadius = UDim.new(1, 0)
+TrailBtnCorner.Parent = TrailButton
+
+local TrailCircle = Instance.new("Frame")
+TrailCircle.Name = "Circle"
+TrailCircle.Size = UDim2.new(0, 10, 0, 10)
+TrailCircle.Position = UDim2.new(0, 2, 0.5, -5)
+TrailCircle.BackgroundColor3 = Color3.fromRGB(150, 100, 200)
+TrailCircle.BorderSizePixel = 0
+TrailCircle.ZIndex = 4
+TrailCircle.Parent = TrailButton
+
+local TrailCircleCorner = Instance.new("UICorner")
+TrailCircleCorner.CornerRadius = UDim.new(1, 0)
+TrailCircleCorner.Parent = TrailCircle
+
+-- ==================== COMING SOON TEXT ====================
+local ComingSoonLabel = Instance.new("TextLabel")
+ComingSoonLabel.Name = "ComingSoon"
+ComingSoonLabel.Size = UDim2.new(1, 0, 0, 30)
+ComingSoonLabel.BackgroundTransparency = 1
+ComingSoonLabel.Text = "🔮 Coming Soon..."
+ComingSoonLabel.TextColor3 = Color3.fromRGB(138, 43, 226)
+ComingSoonLabel.TextSize = 8
+ComingSoonLabel.Font = Enum.Font.GothamBold
+ComingSoonLabel.TextTransparency = 0.3
+ComingSoonLabel.LayoutOrder = 2
+ComingSoonLabel.ZIndex = 3
+ComingSoonLabel.Parent = BallContent
+
+-- Animação pulsante no Coming Soon
+spawn(function()
+    while wait(0.8) do
+        if ComingSoonLabel.Parent then
+            TweenService:Create(ComingSoonLabel, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+                TextTransparency = 0.7
+            }):Play()
+            wait(0.8)
+            TweenService:Create(ComingSoonLabel, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+                TextTransparency = 0.3
+            }):Play()
+        end
+    end
+end)
+
+-- ==================== SISTEMA DE ARRASTAR ====================
+local ballDragging = false
+local ballDragInput, ballMousePos, ballFramePos
+
+BallFrame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        ballDragging = true
+        ballMousePos = input.Position
+        ballFramePos = BallFrame.Position
+        
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                ballDragging = false
+            end
+        end)
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        ballDragInput = input
+    end
+end)
+
+RunService.RenderStepped:Connect(function()
+    if ballDragging and ballDragInput then
+        local delta = ballDragInput.Position - ballMousePos
+        TweenService:Create(BallFrame, TweenInfo.new(0.1, Enum.EasingStyle.Quad), {
+            Position = UDim2.new(ballFramePos.X.Scale, ballFramePos.X.Offset + delta.X, ballFramePos.Y.Scale, ballFramePos.Y.Offset + delta.Y)
+        }):Play()
+    end
+end)
+
+-- Toggle abrir/fechar
+local isBallOpen = true
+BallToggleBtn.MouseButton1Click:Connect(function()
+    isBallOpen = not isBallOpen
+    
+    local targetSize = isBallOpen and UDim2.new(0, 160, 0, 110) or UDim2.new(0, 160, 0, 24)
+    local targetText = isBallOpen and "✕" or "☰"
+    
+    TweenService:Create(BallFrame, TweenInfo.new(0.4, Enum.EasingStyle.Quint), {Size = targetSize}):Play()
+    TweenService:Create(BallToggleBtn, TweenInfo.new(0.3), {Rotation = isBallOpen and 0 or 180}):Play()
+    BallToggleBtn.Text = targetText
+end)
+
+-- ==================== FUNÇÃO PARA CRIAR TRAIL ====================
+local function createBallTrail()
+    local ball = workspace:FindFirstChild("GameBall")
+    if not ball or not ball:IsA("BasePart") then return end
+    
+    -- Remove trail anterior se existir
+    if ballTrail then
+        ballTrail:Destroy()
+        ballTrail = nil
+    end
+    
+    -- Criar nova trail
+    ballTrail = Instance.new("Trail")
+    ballTrail.Name = "BlackHoleTrail"
+    ballTrail.Lifetime = 0.8
+    ballTrail.MinLength = 0
+    ballTrail.WidthScale = NumberSequence.new(1, 0)
+    ballTrail.Transparency = NumberSequence.new(0.3, 1)
+    
+    -- Cor rainbow (gradiente colorido)
+    ballTrail.Color = ColorSequence.new{
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 0, 0)),      -- Vermelho
+        ColorSequenceKeypoint.new(0.17, Color3.fromRGB(255, 127, 0)), -- Laranja
+        ColorSequenceKeypoint.new(0.33, Color3.fromRGB(255, 255, 0)), -- Amarelo
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(0, 255, 0)),    -- Verde
+        ColorSequenceKeypoint.new(0.67, Color3.fromRGB(0, 0, 255)),   -- Azul
+        ColorSequenceKeypoint.new(0.83, Color3.fromRGB(75, 0, 130)),  -- Índigo
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(148, 0, 211))     -- Violeta
+    }
+    
+    -- Criar attachments para a trail
+    local attach0 = Instance.new("Attachment")
+    attach0.Name = "TrailAttach0"
+    attach0.Parent = ball
+    
+    local attach1 = Instance.new("Attachment")
+    attach1.Name = "TrailAttach1"
+    attach1.Parent = ball
+    
+    ballTrail.Attachment0 = attach0
+    ballTrail.Attachment1 = attach1
+    ballTrail.Parent = ball
+    
+    print("🌈 Ball Trail ativada!")
+end
+
+-- ==================== LÓGICA BALL TRAIL ====================
+TrailButton.MouseButton1Click:Connect(function()
+    ballTrailEnabled = not ballTrailEnabled
+    
+    local bgColor = ballTrailEnabled and Color3.fromRGB(138, 43, 226) or Color3.fromRGB(30, 0, 50)
+    local circlePos = ballTrailEnabled and UDim2.new(1, -12, 0.5, -5) or UDim2.new(0, 2, 0.5, -5)
+    local circleColor = ballTrailEnabled and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(150, 100, 200)
+    
+    TweenService:Create(TrailButton, TweenInfo.new(0.3, Enum.EasingStyle.Quad), {BackgroundColor3 = bgColor}):Play()
+    TweenService:Create(TrailCircle, TweenInfo.new(0.3, Enum.EasingStyle.Quad), {Position = circlePos, BackgroundColor3 = circleColor}):Play()
+    
+    if ballTrailEnabled then
+        createBallTrail()
+    else
+        if ballTrail then
+            ballTrail:Destroy()
+            ballTrail = nil
+        end
+        print("❌ Ball Trail desativada!")
+    end
+end)
+
+-- Monitor para recriar trail se a bola for recriada
+workspace.ChildAdded:Connect(function(child)
+    if child.Name == "GameBall" and ballTrailEnabled then
+        wait(0.1)
+        createBallTrail()
+    end
+end)
+
+print("✅ Painel Ball carregado!")
+print("🌈 Ball Trail: Efeito rainbow na bola")
+print("🔮 Mais funcionalidades em breve...")
